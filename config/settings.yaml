@@ -1,0 +1,94 @@
+app:
+  name: "Order Management Co-Pilot"
+  environment: "development"   # development | staging | production
+  log_level: "INFO"
+  cors_origins:
+    - "http://localhost:8501"
+    - "http://localhost:8000"
+
+redis_url: "${REDIS_URL}"
+
+llm:
+  active_provider: "ollama"      # ollama | openai | anthropic
+  fallback_provider: "openai"
+  providers:
+    ollama:
+      base_url: "http://localhost:11434"
+      model_name: "llama3.1:70b"
+      temperature: 0.1
+      max_tokens: 2048
+    openai:
+      model_name: "gpt-4-turbo-preview"
+      temperature: 0.1
+      max_tokens: 2048
+    anthropic:
+      model_name: "claude-sonnet-4-6"
+      temperature: 0.1
+      max_tokens: 2048
+
+embedding:
+  model_name: "BAAI/bge-large-en-v1.5"
+  backup_model_name: "text-embedding-3-small"
+  batch_size: 32
+  device: "cpu"   # cpu | cuda
+
+retrieval:
+  chunk_size: 512
+  chunk_overlap: 64
+  top_k: 5
+  top_k_to_rerank: 50
+  hybrid_search:
+    bm25_weight: 0.4
+    vector_weight: 0.6
+  reranker:
+    enabled: true
+    model_name: "BAAI/bge-reranker-large"
+  query_expansion:
+    enabled: true
+    num_variants: 3
+
+cache:
+  semantic_cache:
+    enabled: true
+    similarity_threshold: 0.85
+    ttl_seconds: 3600
+  exact_match_cache:
+    enabled: true
+    ttl_seconds_static: 86400
+    ttl_seconds_dynamic: 300
+
+security:
+  rate_limit:
+    queries_per_hour: 100
+  jwt:
+    secret_key: "${JWT_SECRET_KEY}"
+    access_token_expire_minutes: 60
+    refresh_token_expire_days: 7
+  pii_masking_enabled: true
+
+document_ingestion:
+  supported_formats:
+    - ".pdf"
+    - ".docx"
+    - ".xlsx"
+    - ".txt"
+  max_file_size_mb: 50
+  source_dir: "./data/uploads"
+  cds_file_path: "./data/uploads/NonAuto_Consolidated_Customer_Data_Sheet.xlsx"
+  esor_file_path: "./data/uploads/ESOR-Daily_report.xlsx"
+
+vector_db:
+  provider: "chroma"     # chroma | qdrant | pinecone
+  persist_dir: "./data/chroma"
+  collection_static: "om_static_docs"
+  collection_dynamic: "om_oracle_data"
+
+oracle_ebs:
+  enabled: false
+  api_url: "https://your-oracle-instance.com/api"
+  timeout_seconds: 10
+
+evaluation:
+  ragas:
+    enabled: true
+    faithfulness_alert_threshold: 0.7

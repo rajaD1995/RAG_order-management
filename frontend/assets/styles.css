@@ -1,0 +1,23 @@
+/* Order Management Co-Pilot — custom Streamlit theme */
+
+.stApp {
+    background-color: #f7f8fa;
+}
+
+[data-testid="stChatMessage"] {
+    border-radius: 12px;
+    padding: 0.5rem 0.75rem;
+}
+
+[data-testid="stMetricValue"] {
+    color: #1f4e79;
+}
+
+.stButton > button {
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+h1, h2, h3 {
+    color: #1f2d3d;
+}

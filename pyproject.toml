@@ -1,0 +1,20 @@
+[project]
+name = "order-management-co-pilot"
+version = "0.1.0"
+description = "Enterprise-grade RAG co-pilot for Oracle EBS order management."
+requires-python = ">=3.10"
+readme = "README.md"
+license = { text = "MIT" }
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"

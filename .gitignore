@@ -1,0 +1,32 @@
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.env
+*.egg-info/
+build/
+dist/
+
+# Data & local artifacts
+data/chroma/
+data/uploads/*
+!data/uploads/.gitkeep
+data/audit_log.jsonl
+*.log
+
+# Coverage / test artifacts
+.coverage
+coverage.xml
+.pytest_cache/
+.mypy_cache/
+bandit-report.json
+safety-report.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Jupyter
+.ipynb_checkpoints/
