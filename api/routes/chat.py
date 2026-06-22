@@ -29,17 +29,67 @@ async def _run_pipeline(request: Request, query: str, user_id: str, filters: Dic
 
     sanitized_query = await state.input_guardrail.validate(query, user_id)
 
-    cached = await state.cache_manager.get_response(sanitized_query, user_id)
+    # cached = await state.cache_manager.get_response(sanitized_query, user_id)
+    cached = None  # Test
     if cached:
         state.metric_collector.record_cache_event(hit=True)
         return {**cached, "cached": True}
     state.metric_collector.record_cache_event(hit=False)
 
-    context_chunks = await state.hybrid_retriever.retrieve(sanitized_query, top_k=5, filters=filters)
+    # context_chunks = await state.hybrid_retriever.retrieve(sanitized_query, top_k=5, filters=filters)
+    # print(context_chunks)
+
+    context_chunks = await state.hybrid_retriever.retrieve(
+        sanitized_query,
+        top_k=5,
+        filters=filters
+    )
+
+    print("\n" + "=" * 100)
+    print("QUERY:", sanitized_query)
+    print("RETRIEVED CHUNKS:", len(context_chunks))
+
+    for idx, chunk in enumerate(context_chunks):
+
+        print("\n" + "-" * 80)
+        print(f"CHUNK {idx + 1}")
+
+        if isinstance(chunk, dict):
+
+            # print("SOURCE:",
+            #     chunk.get("metadata", {}).get("source_document"))
+
+            print("FULL METADATA:")
+            print(chunk.get("metadata"))
+
+            print("PATH:",
+                chunk.get("metadata", {}).get("source_path"))
+
+            print("SCORE:",
+                chunk.get("score"))
+
+            print("TEXT:")
+            print(chunk.get("text", "")[:1000])
+
+        else:
+            print(chunk)
+
+    print("=" * 100 + "\n")
+
     prompt = state.prompt_builder.build_qa_prompt(sanitized_query, context_chunks)
+    
+    # TEST
+    print("\n" + "=" * 100)
+    print("FINAL PROMPT")
+    print("=" * 100)
+    print(prompt[:10000])   # first 10k chars
+    print("=" * 100 + "\n")
+    
     raw_answer = await state.llm_generator.generate_answer(prompt)
 
+
     validated = await state.output_guardrail.validate(sanitized_query, raw_answer, context_chunks)
+
 
     sources = [
         {

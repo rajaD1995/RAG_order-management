@@ -49,7 +49,7 @@ class SemanticCache:
     def __init__(self, redis_client, embedding_manager):
         self.redis = redis_client
         self.embedding_manager = embedding_manager
-        self.threshold = get("cache.semantic_cache.similarity_threshold", 0.85)
+        self.threshold = get("cache.semantic_cache.similarity_threshold", 0.98)
         self.ttl = get("cache.semantic_cache.ttl_seconds", 3600)
         self.enabled = get("cache.semantic_cache.enabled", True)
 
@@ -74,7 +74,7 @@ class SemanticCache:
                 best_score = score
                 best_entry = entry
 
-        if best_entry and best_score >= self.threshold:
+        if best_entry and best_score >= self.threshold and len(query.split()) > 3:
             log_info("semantic_cache_hit", similarity=best_score)
             return {"response": best_entry["response"], "similarity": best_score}
         return None

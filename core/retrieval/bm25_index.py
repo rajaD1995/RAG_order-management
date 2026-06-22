@@ -78,3 +78,21 @@ class BM25Index:
         for cid in to_remove:
             del self._chunks[cid]
         self._rebuild()
+
+    def delete_document(self, document_name: str) -> None:
+        to_remove = [
+            cid
+            for cid, chunk in self._chunks.items()
+            if chunk.source_document == document_name
+        ]
+
+        for cid in to_remove:
+            del self._chunks[cid]
+
+        self._rebuild()
+
+        log_info(
+            "bm25_document_deleted",
+            document=document_name,
+            removed_chunks=len(to_remove)
+        )

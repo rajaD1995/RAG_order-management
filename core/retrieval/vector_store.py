@@ -107,3 +107,21 @@ class ChromaVectorStore:
             "department": chunk.department or "",
             "sheet_name": chunk.sheet_name or "",
         }
+    
+    def delete_document(self, document_name: str) -> None:
+        try:
+            self.collection.delete(
+                where={"source_document": document_name}
+            )
+
+            log_info(
+                "vector_document_deleted",
+                document=document_name
+            )
+
+        except Exception as e:
+            log_info(
+                "vector_document_delete_failed",
+                document=document_name,
+                error=str(e)
+            )

@@ -55,7 +55,7 @@ from typing import List
 
 import docx
 import fitz  # PyMuPDF
-
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from models.data_models import Chunk, DocumentType
 from utils.config_loader import get
 from utils.exception_handler import DocumentParsingError
@@ -136,9 +136,22 @@ def load_document(path: Path) -> List[Chunk]:
         raise DocumentParsingError(f"Failed to parse {path.name}: {exc}") from exc
 
     raw_text = normalize_whitespace(raw_text)
-    chunk_size = get("retrieval.chunk_size", 512)
-    overlap = get("retrieval.chunk_overlap", 64)
-    text_chunks = _split_into_chunks(raw_text, chunk_size, overlap)
+    chunk_size = get("retrieval.chunk_size", 800)
+    overlap = get("retrieval.chunk_overlap", 100)
+
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=chunk_size,
+        chunk_overlap=overlap,
+        separators=[
+            "\n\n",  # paragraph
+            "\n",    # line
+            ". ",    # sentence
+            " ",     # word
+            ""       # character fallback
+        ]
+    )
+
+    text_chunks = splitter.split_text(raw_text)
 
     doc_type = _doc_type_for(path)
     chunks = [
@@ -153,3 +166,20 @@ def load_document(path: Path) -> List[Chunk]:
     ]
     log_info("document_loaded", path=str(path), num_chunks=len(chunks))
     return chunks
+
+
+
+# test
+def _extract_text_pdf(path: Path) -> str:
+    text_parts = []
+
+    with fitz.open(path) as doc:
+        for page_no, page in enumerate(doc):
+            page_text = page.get_text()
+
+            print(f"\nPAGE {page_no + 1}")
+            print(page_text[:1000])
+
+            text_parts.append(page_text)
+
+    return "\n".join(text_parts)

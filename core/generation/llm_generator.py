@@ -119,7 +119,7 @@ class LLMGenerator:
         cfg = get("llm.providers.openai", {})
         client = AsyncOpenAI()
         resp = await client.chat.completions.create(
-            model=cfg.get("model_name", "gpt-4-turbo-preview"),
+            model=cfg.get("model_name", "gpt-4o-mini"),
             messages=[{"role": "user", "content": prompt}],
             temperature=temperature if temperature is not None else cfg.get("temperature", 0.1),
             max_tokens=max_tokens or cfg.get("max_tokens", 2048),

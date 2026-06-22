@@ -4,7 +4,7 @@ upsert into the vector DB + BM25 index. Used by both the startup indexer
 and the /api/v1/admin/reindex endpoint.
 """
 from __future__ import annotations
-
+import json
 # ============================================================================
 # 🎓 BEGINNER GUIDE
 # ============================================================================
@@ -59,6 +59,7 @@ from typing import List
 from models.data_models import Chunk, IndexingStatus
 from core.data_ingestion.document_loader import load_document
 from core.data_ingestion.excel_loader import MatrixExcelLoader
+from core.data_ingestion.excel_loader import ExcelWorkbookLoader
 from core.retrieval.embedding import EmbeddingManager
 from utils.config_loader import get
 from utils.exception_handler import DocumentParsingError
@@ -74,8 +75,16 @@ class IndexingPipeline:
         self._status = IndexingStatus(total_documents=0, indexed_documents=0, failed_documents=0)
 
     def _load_chunks_for_file(self, path: Path) -> List[Chunk]:
+
         if path.suffix.lower() == ".xlsx":
-            return MatrixExcelLoader(path).to_text_chunks()
+
+            workbook_loader = ExcelWorkbookLoader(
+                path,
+                ocr_image_only_sheets=True
+            )
+
+            return workbook_loader.load_all_chunks()
+
         return load_document(path)
 
     async def index_file(self, path: Path) -> int:
@@ -85,15 +94,29 @@ class IndexingPipeline:
         if not is_within_size_limit(path):
             raise DocumentParsingError(f"File exceeds size limit: {path.name}")
 
+        # chunks = self._load_chunks_for_file(path)
+        # if not chunks:
+        #     log_error("no_chunks_produced", file=str(path))
+        #     return 0
+
+        # test
+
         chunks = self._load_chunks_for_file(path)
-        if not chunks:
-            log_error("no_chunks_produced", file=str(path))
-            return 0
+
+        print("\nFILE:", path.name)
+        print("CHUNKS:", len(chunks))
+
+        for i, chunk in enumerate(chunks[:3]):
+            print(f"\nCHUNK {i+1}")
+            print(chunk.text[:500])
 
         embeddings = await self.embedding_manager.embed_batch([c.text for c in chunks])
         self.vector_store.upsert(chunks, embeddings)
         self.bm25_index.add_documents(chunks)
         log_info("file_indexed", file=str(path), num_chunks=len(chunks))
+        log_info("embedding_started",file=path.name)
+        log_info("embedding_completed",file=path.name,vectors=len(embeddings))
+
         return len(chunks)
 
     async def index_directory(self, source_dir: str | None = None) -> IndexingStatus:
@@ -102,19 +125,89 @@ class IndexingPipeline:
 
         files = [p for p in directory.rglob("*") if p.is_file() and is_supported_file(p)]
         self._status = IndexingStatus(
-            total_documents=len(files), indexed_documents=0, failed_documents=0, in_progress=True
+            total_documents=len(files),
+            indexed_documents=0,
+            failed_documents=0,
+            in_progress=True,
+            successful_files=[],
+            failed_files=[]
         )
 
         for path in files:
             try:
+                print(f"INDEXING: {path}")
+
                 await self.index_file(path)
+
+                print(f"SUCCESS: {path}")
+
                 self._status.indexed_documents += 1
-            except DocumentParsingError as exc:
-                log_error("indexing_failed", file=str(path), error=str(exc))
+
+                self._status.successful_files.append({
+                    "file": path.name,
+                    "path": str(path)
+                })
+
+                # NEW CODE STARTS HERE
+                metadata = self._load_metadata()
+
+                metadata[str(path)] = {
+                    "modified_time": path.stat().st_mtime
+                }
+
+                self._save_metadata(metadata)
+                # NEW CODE ENDS HERE
+
+            except Exception as exc:
+
+                log_error(
+                    "indexing_failed",
+                    file=str(path),
+                    error=str(exc)
+                )
+
                 self._status.failed_documents += 1
+                self._status.failed_files.append({
+                    "file": path.name,
+                    "path": str(path),
+                    "error": str(exc)
+                })
 
         self._status.in_progress = False
+        print(self._status.model_dump())
         return self._status
+    
+    # New
+
+    def _load_metadata(self):
+        path = Path("data/index_metadata.json")
+
+        if not path.exists():
+            return {}
+
+        return json.loads(path.read_text())
+
+
+    def _save_metadata(self, metadata):
+        Path("data/index_metadata.json").write_text(
+            json.dumps(metadata, indent=2)
+        )
 
     def get_status(self) -> IndexingStatus:
         return self._status
+    
+    def _load_metadata(self):
+        metadata_file = Path("data/index_metadata.json")
+
+        if not metadata_file.exists():
+            return {}
+
+        with open(metadata_file, "r") as f:
+            return json.load(f)
+
+
+    def _save_metadata(self, metadata):
+        metadata_file = Path("data/index_metadata.json")
+
+        with open(metadata_file, "w") as f:
+            json.dump(metadata, f, indent=2)

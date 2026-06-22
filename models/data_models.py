@@ -74,5 +74,7 @@ class IndexingStatus(BaseModel):
     total_documents: int
     indexed_documents: int
     failed_documents: int
-    last_run_at: Optional[datetime] = None
     in_progress: bool = False
+
+    successful_files: List[str] = []
+    failed_files: List[Dict] = []

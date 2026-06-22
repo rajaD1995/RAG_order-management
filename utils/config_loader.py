@@ -9,6 +9,9 @@ import os
 import functools
 from pathlib import Path
 from typing import Any, Dict
+from dotenv import load_dotenv
+
+load_dotenv()
 
 import yaml
 

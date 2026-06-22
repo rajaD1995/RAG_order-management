@@ -80,11 +80,19 @@ class CacheManager:
 
     async def get_response(self, query: str, user_id: str, is_dynamic: bool = False) -> Optional[Dict[str, Any]]:
         """Check semantic cache first, then exact match."""
+        # semantic_hit = await self.semantic_cache.lookup(query)
+        # if semantic_hit:
+        #     return semantic_hit["response"]
+
+        # exact_hit = await self._exact_lookup(query)
+
+        exact_hit = await self._exact_lookup(query)
+        if exact_hit:
+            return exact_hit
         semantic_hit = await self.semantic_cache.lookup(query)
         if semantic_hit:
             return semantic_hit["response"]
 
-        exact_hit = await self._exact_lookup(query)
         if exact_hit:
             log_info("exact_cache_hit", user_id=user_id)
             return exact_hit

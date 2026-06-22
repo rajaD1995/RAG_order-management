@@ -36,8 +36,8 @@ from tools.cds_lookup_tool import CDSLookupTool
 from tools.esor_order_tool import ESOROrderTool
 from utils.config_loader import get
 from api.routes import documents
-from watchdog.observers import Observer
-from services.file_watcher import UploadFolderHandler
+# from watchdog.observers import Observer
+# from services.file_watcher import UploadFolderHandler
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -51,13 +51,21 @@ async def lifespan(app: FastAPI):
     hybrid_retriever = HybridRetriever(vector_store, bm25_index, embedding_manager, reranker)
     indexing_pipeline = IndexingPipeline(vector_store, bm25_index, embedding_manager)
 
-    observer = Observer()
-    observer.schedule(
-    UploadFolderHandler(indexing_pipeline),
-    "./data/uploads",
-    recursive=True,)
-    observer.start()
-    app.state.file_observer = observer
+    status = indexing_pipeline.get_status()
+
+    if status.total_documents == 0:
+        print("No index found. Running initial indexing...")
+        await indexing_pipeline.index_directory()
+
+    # observer = Observer()
+    # observer.schedule(
+    # UploadFolderHandler(indexing_pipeline),
+    # "./data/uploads",
+    # recursive=True,)
+    # observer.start()
+    # app.state.file_observer = observer
+
+   
 
     redis_url = get("redis_url") or "redis://localhost:6379"
     redis_client = redis.from_url(redis_url, decode_responses=True)
@@ -131,3 +139,4 @@ app.include_router(esor.router)
 @app.get("/health")
 async def health() -> dict:
     return {"status": "ok"}
+

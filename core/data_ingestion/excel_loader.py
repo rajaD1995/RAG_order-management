@@ -324,6 +324,12 @@ class MatrixExcelLoader:
             num_customers=len(self._parser.customer_names),
             num_attribute_rows=len(self._parser.data_rows),
         )
+        log_info(
+            "sheet_debug",
+            sheet=sheet_name,
+            rows=len(df_raw),
+            header_row=header_row,
+        )
 
     @property
     def customer_names(self) -> List[str]:
@@ -504,8 +510,13 @@ class ExcelWorkbookLoader:
                         log_warning("image_only_sheet_skipped", file=self.file_path.name, sheet=sheet_name)
                 else:  # "empty"
                     log_info("empty_sheet_skipped", file=self.file_path.name, sheet=sheet_name)
-            except DocumentParsingError as exc:
-                log_error("sheet_parsing_failed", file=self.file_path.name, sheet=sheet_name, error=str(exc))
+            except Exception as exc:
+                log_error(
+                    "sheet_parsing_failed",
+                    file=self.file_path.name,
+                    sheet=sheet_name,
+                    error=str(exc)
+                )
 
         return chunks
 

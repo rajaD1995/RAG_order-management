@@ -59,7 +59,7 @@ from logger.log_manager import log_error, log_info
 
 class EmbeddingManager:
     def __init__(self):
-        self.model_name = get("embedding.model_name", "BAAI/bge-large-en-v1.5")
+        self.model_name = get("embedding.model_name", "BAAI/bge-small-en-v1.5")
         self.backup_model_name = get("embedding.backup_model_name", "text-embedding-3-small")
         self.batch_size = get("embedding.batch_size", 32)
         self.device = get("embedding.device", "cpu")
