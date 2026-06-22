@@ -76,7 +76,7 @@ class IndexingPipeline:
 
     def _load_chunks_for_file(self, path: Path) -> List[Chunk]:
 
-        if path.suffix.lower() == ".xlsx":
+        if path.suffix.lower() in [".xlsx", ".xls", ".csv"]:
 
             workbook_loader = ExcelWorkbookLoader(
                 path,

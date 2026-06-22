@@ -93,6 +93,38 @@ from utils.exception_handler import DocumentParsingError
 from utils.helpers import generate_id, stable_hash
 from logger.log_manager import log_error, log_info, log_warning
 
+def load_dataframe(
+    file_path,
+    header=None,
+    sheet_name=0,
+):
+    suffix = Path(file_path).suffix.lower()
+
+    if suffix == ".csv":
+        try:
+            return pd.read_csv(
+                file_path,
+                header=header,
+                encoding="utf-8"
+            )
+        except UnicodeDecodeError:
+            return pd.read_csv(
+                file_path,
+                header=header,
+                encoding="latin1"
+            )
+
+    if suffix in [".xlsx", ".xls"]:
+        return pd.read_excel(
+            file_path,
+            header=header,
+            sheet_name=sheet_name
+        )
+
+    raise ValueError(
+        f"Unsupported file type: {suffix}"
+    )
+
 SheetShape = str  # "matrix" | "tabular" | "image_only" | "empty"
 
 
@@ -312,7 +344,7 @@ class MatrixExcelLoader:
 
         try:
             self.sheet_name = sheet_name if sheet_name is not None else 0
-            df_raw = pd.read_excel(self.file_path, header=None, sheet_name=self.sheet_name)
+            df_raw = load_dataframe(self.file_path, header=None, sheet_name=self.sheet_name)
         except Exception as exc:  # noqa: BLE001
             raise DocumentParsingError(f"Failed to read Excel file {self.file_path.name}: {exc}") from exc
 
@@ -412,9 +444,17 @@ class TabularExcelLoader:
 
         try:
             self.sheet_name = sheet_name if sheet_name is not None else 0
-            df_raw = pd.read_excel(self.file_path, header=None, sheet_name=self.sheet_name)
-        except Exception as exc:  # noqa: BLE001
-            raise DocumentParsingError(f"Failed to read Excel file {self.file_path.name}: {exc}") from exc
+
+            df_raw = load_dataframe(
+                self.file_path,
+                header=None,
+                sheet_name=self.sheet_name
+            )
+
+        except Exception as exc:
+            raise DocumentParsingError(
+                f"Failed to read file {self.file_path.name}: {exc}"
+            ) from exc
 
         self._parser = TabularParser(df_raw)
         log_info(
@@ -485,12 +525,46 @@ class ExcelWorkbookLoader:
         self.ocr_image_only_sheets = ocr_image_only_sheets
 
     def classify_sheets(self) -> Dict[str, SheetShape]:
+        suffix = self.file_path.suffix.lower()
+
+        # CSV has only one logical sheet
+        if suffix == ".csv":
+            df_raw = pd.read_csv(
+                self.file_path,
+                header=None
+            )
+
+            return {
+                "CSV_DATA": detect_sheet_shape(
+                    df_raw,
+                    has_images=False,
+                )
+            }
+
         xls = pd.ExcelFile(self.file_path)
+
         result: Dict[str, SheetShape] = {}
+
         for sheet_name in xls.sheet_names:
-            df_raw = pd.read_excel(xls, sheet_name=sheet_name, header=None)
-            has_images = _count_embedded_images(self.file_path, sheet_name) > 0
-            result[sheet_name] = detect_sheet_shape(df_raw, has_images=has_images)
+
+            df_raw = pd.read_excel(
+                xls,
+                sheet_name=sheet_name,
+                header=None,
+            )
+
+            has_images = (
+                _count_embedded_images(
+                    self.file_path,
+                    sheet_name,
+                ) > 0
+            )
+
+            result[sheet_name] = detect_sheet_shape(
+                df_raw,
+                has_images=has_images,
+            )
+
         return result
 
     def load_all_chunks(self) -> List[Chunk]:

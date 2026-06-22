@@ -51,11 +51,15 @@ async def lifespan(app: FastAPI):
     hybrid_retriever = HybridRetriever(vector_store, bm25_index, embedding_manager, reranker)
     indexing_pipeline = IndexingPipeline(vector_store, bm25_index, embedding_manager)
 
-    status = indexing_pipeline.get_status()
+    existing_docs = vector_store.count()
 
-    if status.total_documents == 0:
+    print(f"Existing vectors in Chroma: {existing_docs}")
+
+    if existing_docs == 0:
         print("No index found. Running initial indexing...")
         await indexing_pipeline.index_directory()
+    else:
+        print("Existing index found. Skipping initial indexing.")
 
     # observer = Observer()
     # observer.schedule(
@@ -106,8 +110,8 @@ async def lifespan(app: FastAPI):
         app.state.esor_order_tool = None
 
     yield
-    observer.stop()
-    observer.join()
+    # observer.stop()
+    # observer.join()
     await redis_client.close()
 
 

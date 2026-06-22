@@ -125,3 +125,5 @@ class ChromaVectorStore:
                 document=document_name,
                 error=str(e)
             )
+    def count(self) -> int:
+        return self.collection.count()

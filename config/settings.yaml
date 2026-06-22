@@ -75,7 +75,7 @@ document_ingestion:
   max_file_size_mb: 50
   source_dir: "./data/uploads"
   cds_file_path: "./data/uploads/NonAuto_Consolidated_Customer_Data_Sheet.xlsx"
-  esor_file_path: "./data/uploads/ESOR-Daily_report.xlsx"
+  esor_file_path: "./data/uploads/ESOR-Daily_report.csv"
 
 vector_db:
   provider: "chroma"     # chroma | qdrant | pinecone
